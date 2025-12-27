@@ -6,13 +6,113 @@ class ParticipantProvider extends ChangeNotifier {
   Participant? _participant;
   bool _isLoading = false;
   String? _error;
+  bool _isInitialized = false;
 
   Participant? get participant => _participant;
   bool get isLoading => _isLoading;
   String? get error => _error;
   bool get isLoggedIn => _participant != null;
+  bool get isInitialized => _isInitialized;
 
   final ApiService _apiService = ApiService();
+
+  /// Try to restore a previous session
+  Future<bool> tryRestoreSession() async {
+    if (_isInitialized) return isLoggedIn;
+    
+    _isLoading = true;
+    notifyListeners();
+
+    try {
+      final sessionData = await _apiService.restoreSession();
+      if (sessionData != null && sessionData['participant'] != null) {
+        // Fetch full participant data
+        final participantData = sessionData['participant'];
+        final fullParticipant = await _apiService.getParticipant(participantData['id']);
+        if (fullParticipant != null) {
+          _participant = fullParticipant;
+          _isInitialized = true;
+          _isLoading = false;
+          notifyListeners();
+          return true;
+        }
+      }
+    } catch (e) {
+      print('Session restore error: $e');
+    }
+
+    _isInitialized = true;
+    _isLoading = false;
+    notifyListeners();
+    return false;
+  }
+
+  /// Login with email and password
+  Future<bool> loginWithCredentials(String email, String password) async {
+    _isLoading = true;
+    _error = null;
+    notifyListeners();
+
+    try {
+      final result = await _apiService.login(email, password);
+      
+      if (result != null && result['success'] == true) {
+        // Check if this is a participant login
+        if (result['participant'] != null) {
+          final participantData = result['participant'];
+          final fullParticipant = await _apiService.getParticipant(participantData['id']);
+          if (fullParticipant != null) {
+            _participant = fullParticipant;
+            _isLoading = false;
+            notifyListeners();
+            return true;
+          }
+        }
+        
+        // Not a participant login (organizer) - can't use mobile app
+        _error = 'This account is not a participant account. Please use the web app.';
+        await _apiService.clearSession();
+      } else {
+        _error = result?['error'] ?? 'Login failed';
+      }
+    } catch (e) {
+      _error = 'Login failed: $e';
+    }
+
+    _isLoading = false;
+    notifyListeners();
+    return false;
+  }
+
+  /// Login via QR one-time token
+  Future<bool> loginWithQrToken(String token) async {
+    _isLoading = true;
+    _error = null;
+    notifyListeners();
+
+    try {
+      final result = await _apiService.redeemQrToken(token);
+      
+      if (result != null && result['success'] == true && result['participant'] != null) {
+        final participantData = result['participant'];
+        final fullParticipant = await _apiService.getParticipant(participantData['id']);
+        if (fullParticipant != null) {
+          _participant = fullParticipant;
+          _isLoading = false;
+          notifyListeners();
+          return true;
+        }
+      }
+      
+      _error = result?['error'] ?? 'Invalid QR code';
+    } catch (e) {
+      _error = 'QR login failed: $e';
+    }
+
+    _isLoading = false;
+    notifyListeners();
+    return false;
+  }
 
   /// Load participant from QR code data
   Future<bool> loadFromQrCode(String qrData) async {
@@ -120,7 +220,8 @@ class ParticipantProvider extends ChangeNotifier {
   }
 
   /// Logout / clear participant
-  void logout() {
+  Future<void> logout() async {
+    await _apiService.logout();
     _participant = null;
     _error = null;
     notifyListeners();

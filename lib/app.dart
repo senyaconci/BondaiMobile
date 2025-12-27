@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'theme/app_theme.dart';
 import 'providers/participant_provider.dart';
-import 'screens/scan_screen.dart';
+import 'screens/login_screen.dart';
 import 'screens/main_shell.dart';
 import 'screens/match_detail_screen.dart';
 import 'models/match.dart';
@@ -16,21 +16,13 @@ class BondaiApp extends StatelessWidget {
       title: 'Bondai Trading',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.lightTheme,
-      home: Consumer<ParticipantProvider>(
-        builder: (context, provider, child) {
-          // If participant is loaded, go to main shell with tabs
-          // Otherwise, show scan screen
-          if (provider.isLoggedIn) {
-            return const MainShell();
-          }
-          return const ScanScreen();
-        },
-      ),
+      home: const _AuthWrapper(),
       onGenerateRoute: (settings) {
         switch (settings.name) {
           case '/':
+          case '/login':
             return MaterialPageRoute(
-              builder: (_) => const ScanScreen(),
+              builder: (_) => const LoginScreen(),
             );
           case '/dashboard':
             return MaterialPageRoute(
@@ -55,9 +47,72 @@ class BondaiApp extends StatelessWidget {
             );
           default:
             return MaterialPageRoute(
-              builder: (_) => const ScanScreen(),
+              builder: (_) => const LoginScreen(),
             );
         }
+      },
+    );
+  }
+}
+
+/// Wrapper that handles session restoration on app start
+class _AuthWrapper extends StatefulWidget {
+  const _AuthWrapper();
+
+  @override
+  State<_AuthWrapper> createState() => _AuthWrapperState();
+}
+
+class _AuthWrapperState extends State<_AuthWrapper> {
+  bool _initialized = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _tryRestoreSession();
+  }
+
+  Future<void> _tryRestoreSession() async {
+    final provider = context.read<ParticipantProvider>();
+    await provider.tryRestoreSession();
+    if (mounted) {
+      setState(() => _initialized = true);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Consumer<ParticipantProvider>(
+      builder: (context, provider, child) {
+        // Show loading while checking for stored session
+        if (!_initialized || provider.isLoading) {
+          return Scaffold(
+            backgroundColor: AppTheme.backgroundLight,
+            body: Center(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    'Bondai',
+                    style: TextStyle(
+                      fontSize: 32,
+                      fontWeight: FontWeight.bold,
+                      color: AppTheme.primaryBlue,
+                    ),
+                  ),
+                  const SizedBox(height: 24),
+                  const CircularProgressIndicator(),
+                ],
+              ),
+            ),
+          );
+        }
+
+        // Show main app if logged in, otherwise show login
+        if (provider.isLoggedIn) {
+          return const MainShell();
+        }
+        return const LoginScreen();
       },
     );
   }

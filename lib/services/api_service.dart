@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'package:http/http.dart' as http;
 import 'package:http_parser/http_parser.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import '../config/api_config.dart';
 import '../models/participant.dart';
 import '../models/match.dart';
@@ -11,9 +12,141 @@ class ApiService {
   factory ApiService() => _instance;
   ApiService._internal();
 
-  final Map<String, String> _headers = {
+  String? _sessionToken;
+  
+  Map<String, String> get _headers => {
     'Content-Type': 'application/json',
+    if (_sessionToken != null) 'Authorization': 'Bearer $_sessionToken',
   };
+
+  /// Set session token (called after login)
+  void setSessionToken(String? token) {
+    _sessionToken = token;
+  }
+
+  /// Get stored session token
+  String? get sessionToken => _sessionToken;
+
+  /// Login with email and password
+  Future<Map<String, dynamic>?> login(String email, String password) async {
+    try {
+      final response = await http.post(
+        Uri.parse('${ApiConfig.baseUrl}/auth/login'),
+        headers: {'Content-Type': 'application/json'},
+        body: jsonEncode({'email': email, 'password': password}),
+      );
+
+      if (response.statusCode == 200) {
+        final data = jsonDecode(response.body);
+        if (data['success'] == true) {
+          _sessionToken = data['sessionToken'];
+          // Store token persistently
+          final prefs = await SharedPreferences.getInstance();
+          await prefs.setString('sessionToken', _sessionToken!);
+          await prefs.setString('authRole', data['role'] ?? 'participant');
+          
+          return data;
+        }
+      }
+      
+      final errorData = jsonDecode(response.body);
+      return {'success': false, 'error': errorData['error'] ?? 'Login failed'};
+    } catch (e) {
+      print('Login error: $e');
+      return {'success': false, 'error': 'Network error. Please try again.'};
+    }
+  }
+
+  /// Redeem QR one-time token
+  Future<Map<String, dynamic>?> redeemQrToken(String token) async {
+    try {
+      final response = await http.post(
+        Uri.parse('${ApiConfig.baseUrl}/participant-auth/redeem-qr-token'),
+        headers: {'Content-Type': 'application/json'},
+        body: jsonEncode({'token': token}),
+      );
+
+      if (response.statusCode == 200) {
+        final data = jsonDecode(response.body);
+        if (data['success'] == true) {
+          _sessionToken = data['sessionToken'];
+          // Store token persistently
+          final prefs = await SharedPreferences.getInstance();
+          await prefs.setString('sessionToken', _sessionToken!);
+          await prefs.setString('authRole', 'participant');
+          
+          return data;
+        }
+      }
+      
+      final errorData = jsonDecode(response.body);
+      return {'success': false, 'error': errorData['error'] ?? 'Invalid QR code'};
+    } catch (e) {
+      print('QR token error: $e');
+      return {'success': false, 'error': 'Network error. Please try again.'};
+    }
+  }
+
+  /// Check if we have a stored session and validate it
+  Future<Map<String, dynamic>?> restoreSession() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final storedToken = prefs.getString('sessionToken');
+      final authRole = prefs.getString('authRole');
+      
+      if (storedToken == null) return null;
+      
+      _sessionToken = storedToken;
+      
+      // Try to validate the session
+      final endpoint = authRole == 'participant' 
+          ? '${ApiConfig.baseUrl}/participant-auth/me'
+          : '${ApiConfig.baseUrl}/auth/me';
+          
+      final response = await http.get(
+        Uri.parse(endpoint),
+        headers: _headers,
+      );
+
+      if (response.statusCode == 200) {
+        final data = jsonDecode(response.body);
+        if (data['success'] == true) {
+          return data;
+        }
+      }
+      
+      // Session invalid - clear stored token
+      await clearSession();
+      return null;
+    } catch (e) {
+      print('Restore session error: $e');
+      return null;
+    }
+  }
+
+  /// Logout and clear session
+  Future<void> logout() async {
+    try {
+      if (_sessionToken != null) {
+        await http.post(
+          Uri.parse('${ApiConfig.baseUrl}/participant-auth/logout'),
+          headers: _headers,
+        );
+      }
+    } catch (e) {
+      print('Logout error: $e');
+    } finally {
+      await clearSession();
+    }
+  }
+
+  /// Clear stored session
+  Future<void> clearSession() async {
+    _sessionToken = null;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.remove('sessionToken');
+    await prefs.remove('authRole');
+  }
 
   /// Fetch participant by ID (public endpoint)
   Future<Participant?> getParticipant(String participantId) async {

@@ -312,28 +312,25 @@ class _MeetingCardState extends State<_MeetingCard> {
     return const SizedBox.shrink();
   }
 
-  void _respondToMeeting(BuildContext context, String response) async {
+  void _respondToMeeting(BuildContext context, String response) {
     final matchesProvider = context.read<MatchesProvider>();
-    final success = await matchesProvider.respondToMeeting(
+    
+    // Optimistic update - fire and forget, UI updates immediately
+    matchesProvider.respondToMeeting(
       meetingId: widget.match.scheduledMeeting!.id,
       participantId: widget.currentParticipantId,
       response: response,
-    );
-
-    if (context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(success 
-            ? response == 'accepted' 
-                ? 'Meeting accepted!' 
-                : 'Meeting declined'
-            : 'Failed to submit response'),
-          backgroundColor: success 
-            ? (response == 'accepted' ? AppTheme.accentGreen : AppTheme.warningOrange)
-            : AppTheme.errorRed,
-        ),
-      );
-    }
+    ).then((success) {
+      // Show error only if failed
+      if (!success && context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Failed to update - please try again'),
+            backgroundColor: AppTheme.errorRed,
+          ),
+        );
+      }
+    });
   }
 
   void _startMeetingRecording(BuildContext context) async {
