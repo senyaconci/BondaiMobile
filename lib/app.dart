@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'theme/app_theme.dart';
 import 'providers/participant_provider.dart';
+import 'services/deep_link_service.dart';
 import 'screens/login_screen.dart';
 import 'screens/main_shell.dart';
 import 'screens/match_detail_screen.dart';
@@ -65,16 +66,37 @@ class _AuthWrapper extends StatefulWidget {
 
 class _AuthWrapperState extends State<_AuthWrapper> {
   bool _initialized = false;
+  InviteSource? _inviteSource;
 
   @override
   void initState() {
     super.initState();
-    _tryRestoreSession();
+    _initializeApp();
   }
 
-  Future<void> _tryRestoreSession() async {
+  Future<void> _initializeApp() async {
+    // Initialize deep link service
+    final deepLinkService = context.read<DeepLinkService>();
+    final initialDeepLink = await deepLinkService.initialize();
+    
+    // Track if user came from SMS or email
+    if (initialDeepLink != null) {
+      print('📊 User opened app from ${initialDeepLink.source.name} invitation');
+      _inviteSource = initialDeepLink.source;
+    }
+    
+    // Listen for deep links while app is running
+    deepLinkService.onDeepLink = (data) {
+      print('📊 Deep link received while app running: ${data.type}');
+      if (data.type == DeepLinkType.login) {
+        setState(() => _inviteSource = data.source);
+      }
+    };
+    
+    // Restore session
     final provider = context.read<ParticipantProvider>();
     await provider.tryRestoreSession();
+    
     if (mounted) {
       setState(() => _initialized = true);
     }
@@ -112,7 +134,7 @@ class _AuthWrapperState extends State<_AuthWrapper> {
         if (provider.isLoggedIn) {
           return const MainShell();
         }
-        return const LoginScreen();
+        return LoginScreen(inviteSource: _inviteSource);
       },
     );
   }

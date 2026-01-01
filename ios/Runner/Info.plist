@@ -47,5 +47,17 @@
 	<true/>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>Bondai needs microphone access to record meeting conversations for transcription.</string>
+	<!-- Deep Link URL Scheme -->
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>bondai</string>
+			</array>
+			<key>CFBundleURLName</key>
+			<string>me.bondai.mobile</string>
+		</dict>
+	</array>
 </dict>
 </plist>

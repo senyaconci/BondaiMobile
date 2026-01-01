@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:url_launcher/url_launcher.dart';
 import '../providers/participant_provider.dart';
 import '../providers/matches_provider.dart';
 import '../theme/app_theme.dart';
@@ -125,8 +126,24 @@ class _DashboardContentState extends State<DashboardContent> {
                                 _buildInfoRow(Icons.phone, participant.phoneNumber!),
                                 const SizedBox(height: 8),
                               ],
-                              if (participant.location != null)
+                              if (participant.location != null) ...[
                                 _buildInfoRow(Icons.location_on, participant.location!),
+                                const SizedBox(height: 8),
+                              ],
+                              if (participant.linkedinUrl != null) ...[
+                                _buildLinkRow(
+                                  Icons.link,
+                                  'LinkedIn Profile',
+                                  participant.linkedinUrl!,
+                                ),
+                                const SizedBox(height: 8),
+                              ],
+                              if (participant.websiteUrl != null)
+                                _buildLinkRow(
+                                  Icons.language,
+                                  participant.websiteUrl!.replaceAll(RegExp(r'^https?://'), ''),
+                                  participant.websiteUrl!,
+                                ),
                             ],
                           ),
                         ),
@@ -176,6 +193,33 @@ class _DashboardContentState extends State<DashboardContent> {
           ),
         ),
       ],
+    );
+  }
+
+  Widget _buildLinkRow(IconData icon, String displayText, String url) {
+    return GestureDetector(
+      onTap: () async {
+        final uri = Uri.parse(url);
+        if (await canLaunchUrl(uri)) {
+          await launchUrl(uri, mode: LaunchMode.externalApplication);
+        }
+      },
+      child: Row(
+        children: [
+          Icon(icon, size: 18, color: AppTheme.primaryBlue),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              displayText,
+              style: TextStyle(
+                fontSize: 14,
+                color: AppTheme.primaryBlue,
+                decoration: TextDecoration.underline,
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

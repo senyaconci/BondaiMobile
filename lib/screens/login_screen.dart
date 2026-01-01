@@ -2,10 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 import 'package:provider/provider.dart';
 import '../providers/participant_provider.dart';
+import '../services/deep_link_service.dart';
 import '../theme/app_theme.dart';
 
 class LoginScreen extends StatefulWidget {
-  const LoginScreen({super.key});
+  final InviteSource? inviteSource;
+  
+  const LoginScreen({super.key, this.inviteSource});
 
   @override
   State<LoginScreen> createState() => _LoginScreenState();
