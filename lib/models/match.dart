@@ -7,6 +7,8 @@ class TradingMatch {
   final String sellerId;
   final int score;
   final List<String> reasons;
+  final String? buyerMatchProfile;
+  final String? sellerMatchProfile;
   final String status;
   final Participant? buyer;
   final Participant? seller;
@@ -20,12 +22,21 @@ class TradingMatch {
     required this.sellerId,
     required this.score,
     required this.reasons,
+    this.buyerMatchProfile,
+    this.sellerMatchProfile,
     required this.status,
     this.buyer,
     this.seller,
     this.scheduledMeeting,
     required this.createdAt,
   });
+
+  /// Get the executive summary for a given participant
+  String? getExecutiveSummary(String myId) {
+    if (buyerId == myId) return buyerMatchProfile;
+    if (sellerId == myId) return sellerMatchProfile;
+    return null;
+  }
 
   /// Get the "other" participant for a given participant
   Participant? getOtherParticipant(String myId) {
@@ -44,6 +55,8 @@ class TradingMatch {
       reasons: json['reasons'] != null 
           ? List<String>.from(json['reasons']) 
           : [],
+      buyerMatchProfile: json['buyerMatchProfile'],
+      sellerMatchProfile: json['sellerMatchProfile'],
       status: json['status'] ?? 'pending',
       buyer: json['buyer'] != null ? Participant.fromJson(json['buyer']) : null,
       seller: json['seller'] != null ? Participant.fromJson(json['seller']) : null,

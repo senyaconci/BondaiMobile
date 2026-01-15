@@ -12,12 +12,14 @@ class MeetingRecordingScreen extends StatefulWidget {
   final String meetingId;
   final String participantId;
   final String counterpartyName;
+  final String? executiveSummary;
 
   const MeetingRecordingScreen({
     super.key,
     required this.meetingId,
     required this.participantId,
     required this.counterpartyName,
+    this.executiveSummary,
   });
 
   @override
@@ -253,7 +255,9 @@ class _MeetingRecordingScreenState extends State<MeetingRecordingScreen> {
               child: Column(
                 children: [
                   _buildHeader(),
-                  const SizedBox(height: 24),
+                  const SizedBox(height: 16),
+                  if (widget.executiveSummary != null) _buildExecutiveSummary(),
+                  const SizedBox(height: 8),
                   if (_error != null) _buildError(),
                   if (_uploadSuccess) _buildSuccessMessage(),
                   const SizedBox(height: 16),
@@ -309,6 +313,45 @@ class _MeetingRecordingScreenState extends State<MeetingRecordingScreen> {
         ),
         _buildStatusChip(),
       ],
+    );
+  }
+
+  Widget _buildExecutiveSummary() {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: AppTheme.primaryBlue.withOpacity(0.15),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: AppTheme.primaryBlue.withOpacity(0.3)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(Icons.summarize, size: 16, color: const Color(0xFF90CAF9)),
+              const SizedBox(width: 6),
+              Text(
+                'Executive Summary',
+                style: TextStyle(
+                  color: const Color(0xFF90CAF9),
+                  fontWeight: FontWeight.w600,
+                  fontSize: 12,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Text(
+            widget.executiveSummary!,
+            style: TextStyle(
+              color: Colors.white.withOpacity(0.85),
+              fontSize: 13,
+            ),
+          ),
+        ],
+      ),
     );
   }
 

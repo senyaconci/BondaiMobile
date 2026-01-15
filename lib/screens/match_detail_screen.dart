@@ -104,6 +104,41 @@ class MatchDetailScreen extends StatelessWidget {
               ),
             ),
 
+            // Executive Summary
+            if (match.getExecutiveSummary(participant?.id ?? '') != null)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+                child: Card(
+                  color: AppTheme.primaryBlue.withOpacity(0.05),
+                  child: Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            const Icon(Icons.summarize, 
+                              color: AppTheme.primaryBlue, size: 20),
+                            const SizedBox(width: 8),
+                            Text(
+                              'Executive Summary',
+                              style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                                color: AppTheme.primaryBlue,
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 12),
+                        Text(
+                          match.getExecutiveSummary(participant?.id ?? '')!,
+                          style: Theme.of(context).textTheme.bodyMedium,
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+
             // Match reasons
             if (match.reasons.isNotEmpty)
               Padding(
@@ -141,6 +176,50 @@ class MatchDetailScreen extends StatelessWidget {
                             ],
                           ),
                         )),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+
+            // Contact info (LinkedIn, Website)
+            if (other?.linkedinUrl != null || other?.websiteUrl != null)
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: Card(
+                  child: Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            const Icon(Icons.contact_page, 
+                              color: AppTheme.primaryBlue, size: 20),
+                            const SizedBox(width: 8),
+                            Text(
+                              'Contact',
+                              style: Theme.of(context).textTheme.titleMedium,
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 12),
+                        if (other?.linkedinUrl != null)
+                          _buildLinkRow(
+                            context,
+                            Icons.link,
+                            'LinkedIn Profile',
+                            other!.linkedinUrl!,
+                          ),
+                        if (other?.linkedinUrl != null && other?.websiteUrl != null)
+                          const SizedBox(height: 8),
+                        if (other?.websiteUrl != null)
+                          _buildLinkRow(
+                            context,
+                            Icons.language,
+                            other!.websiteUrl!.replaceAll(RegExp(r'^https?://'), ''),
+                            other.websiteUrl!,
+                          ),
                       ],
                     ),
                   ),
@@ -222,6 +301,32 @@ class MatchDetailScreen extends StatelessWidget {
     if (score >= 9) return AppTheme.accentGreen;
     if (score >= 7) return AppTheme.primaryBlue;
     return AppTheme.warningOrange;
+  }
+
+  Widget _buildLinkRow(BuildContext context, IconData icon, String label, String url) {
+    return InkWell(
+      onTap: () => _launchUrl(url),
+      borderRadius: BorderRadius.circular(8),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 4),
+        child: Row(
+          children: [
+            Icon(icon, size: 18, color: AppTheme.primaryBlue),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Text(
+                label,
+                style: TextStyle(
+                  color: AppTheme.primaryBlue,
+                  decoration: TextDecoration.underline,
+                ),
+              ),
+            ),
+            Icon(Icons.open_in_new, size: 16, color: Colors.grey[400]),
+          ],
+        ),
+      ),
+    );
   }
 
   void _launchUrl(String url) async {

@@ -109,8 +109,24 @@ class MatchCard extends StatelessWidget {
                 ],
               ),
               
-              // Reasons preview
-              if (match.reasons.isNotEmpty) ...[
+              // Executive summary preview
+              if (match.getExecutiveSummary(currentParticipantId) != null) ...[
+                const SizedBox(height: 12),
+                Container(
+                  padding: const EdgeInsets.all(8),
+                  decoration: BoxDecoration(
+                    color: AppTheme.primaryBlue.withOpacity(0.05),
+                    borderRadius: BorderRadius.circular(6),
+                  ),
+                  child: Text(
+                    match.getExecutiveSummary(currentParticipantId)!,
+                    style: Theme.of(context).textTheme.bodySmall,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+              ] else if (match.reasons.isNotEmpty) ...[
+                // Fallback to reasons if no executive summary
                 const SizedBox(height: 12),
                 Text(
                   '💡 ${match.reasons.first}',

@@ -79,26 +79,45 @@ class _AuthWrapperState extends State<_AuthWrapper> {
     final deepLinkService = context.read<DeepLinkService>();
     final initialDeepLink = await deepLinkService.initialize();
     
-    // Track if user came from SMS or email
+    final provider = context.read<ParticipantProvider>();
+    
+    // Handle initial deep link
     if (initialDeepLink != null) {
-      print('📊 User opened app from ${initialDeepLink.source.name} invitation');
-      _inviteSource = initialDeepLink.source;
+      print('📊 App opened via deep link: ${initialDeepLink.type}');
+      if (initialDeepLink.type == DeepLinkType.qrLogin) {
+        await _handleQrLoginDeepLink(initialDeepLink.params['token']!, provider);
+      } else if (initialDeepLink.type == DeepLinkType.login) {
+        _inviteSource = initialDeepLink.source;
+      }
     }
     
     // Listen for deep links while app is running
     deepLinkService.onDeepLink = (data) {
       print('📊 Deep link received while app running: ${data.type}');
-      if (data.type == DeepLinkType.login) {
+      if (data.type == DeepLinkType.qrLogin) {
+        _handleQrLoginDeepLink(data.params['token']!, provider);
+      } else if (data.type == DeepLinkType.login) {
         setState(() => _inviteSource = data.source);
       }
     };
     
-    // Restore session
-    final provider = context.read<ParticipantProvider>();
-    await provider.tryRestoreSession();
+    // Restore session if not already logged in via deep link
+    if (!provider.isLoggedIn) {
+      await provider.tryRestoreSession();
+    }
     
     if (mounted) {
       setState(() => _initialized = true);
+    }
+  }
+
+  Future<void> _handleQrLoginDeepLink(String token, ParticipantProvider provider) async {
+    print('🔐 Attempting QR login via deep link');
+    final success = await provider.loginWithQrToken(token);
+    if (success) {
+      print('✅ QR deep link login successful');
+    } else {
+      print('❌ QR deep link login failed: ${provider.error}');
     }
   }
 

@@ -58,8 +58,11 @@ class ApiService {
   }
 
   /// Redeem QR one-time token
-  Future<Map<String, dynamic>?> redeemQrToken(String token) async {
+  Future<Map<String, dynamic>?> redeemQrToken(String scannedValue) async {
     try {
+      // Extract token from URL if scanned value is a full URL
+      final token = _extractTokenFromQrValue(scannedValue);
+      
       final response = await http.post(
         Uri.parse('${ApiConfig.baseUrl}/participant-auth/redeem-qr-token'),
         headers: {'Content-Type': 'application/json'},
@@ -317,6 +320,22 @@ class ApiService {
       default:
         return 'audio/mp4';
     }
+  }
+
+  /// Extract token from QR scanned value (handles both raw tokens and URLs)
+  String _extractTokenFromQrValue(String scannedValue) {
+    // Check if it's a URL containing /qr-login/
+    if (scannedValue.contains('/qr-login/')) {
+      final uri = Uri.tryParse(scannedValue);
+      if (uri != null && uri.pathSegments.isNotEmpty) {
+        final qrLoginIndex = uri.pathSegments.indexOf('qr-login');
+        if (qrLoginIndex >= 0 && qrLoginIndex < uri.pathSegments.length - 1) {
+          return uri.pathSegments[qrLoginIndex + 1];
+        }
+      }
+    }
+    // Return as-is if it's already just a token
+    return scannedValue;
   }
 
   /// Send AI query (participant scoped)

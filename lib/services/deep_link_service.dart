@@ -50,6 +50,16 @@ class DeepLinkService {
           type: DeepLinkType.login,
           source: source == 's' ? InviteSource.sms : InviteSource.email,
         );
+      case 'qr-login':
+        final token = params['token'];
+        if (token == null || token.isEmpty) {
+          print('QR login deep link missing token');
+          return null;
+        }
+        return DeepLinkData(
+          type: DeepLinkType.qrLogin,
+          params: {'token': token},
+        );
       default:
         print('Unknown deep link path: $path');
         return null;
@@ -64,6 +74,7 @@ class DeepLinkService {
 
 enum DeepLinkType {
   login,
+  qrLogin,
 }
 
 enum InviteSource {
@@ -83,4 +94,5 @@ class DeepLinkData {
     this.params = const {},
   });
 }
+
 

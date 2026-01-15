@@ -179,6 +179,43 @@ class _MeetingCardState extends State<_MeetingCard> {
             ),
             
             const SizedBox(height: 16),
+
+            // Executive Summary
+            if (widget.match.getExecutiveSummary(widget.currentParticipantId) != null) ...[
+              Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: AppTheme.primaryBlue.withOpacity(0.05),
+                  borderRadius: BorderRadius.circular(8),
+                  border: Border.all(color: AppTheme.primaryBlue.withOpacity(0.1)),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Icon(Icons.summarize, size: 16, color: AppTheme.primaryBlue),
+                        const SizedBox(width: 6),
+                        Text(
+                          'Executive Summary',
+                          style: TextStyle(
+                            color: AppTheme.primaryBlue,
+                            fontWeight: FontWeight.w600,
+                            fontSize: 12,
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      widget.match.getExecutiveSummary(widget.currentParticipantId)!,
+                      style: Theme.of(context).textTheme.bodySmall,
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 16),
+            ],
             
             // Meeting time
             Container(
@@ -342,6 +379,7 @@ class _MeetingCardState extends State<_MeetingCard> {
           meetingId: widget.match.scheduledMeeting!.id,
           participantId: widget.currentParticipantId,
           counterpartyName: other?.name ?? 'Unknown',
+          executiveSummary: widget.match.getExecutiveSummary(widget.currentParticipantId),
         ),
       ),
     );
