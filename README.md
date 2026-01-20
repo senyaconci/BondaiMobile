@@ -1,86 +1,100 @@
 # Bondai Mobile - Trading App
 
-Flutter mobile app for Bondai Trading (Buyer/Seller matching platform).
+Flutter mobile app for Bondai Trading module (Buyer/Seller matching platform).
 
-## Features
+## Overview
 
-- 📱 QR Code scan to login (no traditional auth)
-- 👤 View and edit profile
-- 🤝 View matches with scores and reasons
-- 📅 Respond to meeting invitations
-- 🔍 AI-powered discovery (coming soon)
+The mobile app is for **participants only** (not organizers). It allows buyers and sellers to:
+- Login via QR code scan or email/password
+- View their AI-generated matches with compatibility scores
+- Accept/decline scheduled meetings
+- Manage their profile
+- Ask AI questions about their matches
+
+## Main Screens
+
+| Screen | Purpose |
+|--------|---------|
+| **Login** | QR code scan or email/password authentication |
+| **Dashboard** | Home screen with pending meetings and recent activity |
+| **Matches** | List of AI-matched counterparties with scores and reasons |
+| **Meetings** | Scheduled meetings calendar with accept/decline actions |
+| **Profile** | View/edit participant profile |
+| **AI Chat** | Ask questions about matches (opens as modal) |
+
+## Architecture
+
+### State Management
+Uses **Provider** pattern with two main providers:
+- `ParticipantProvider` - handles auth state, session, and current user
+- `MatchesProvider` - handles matches list and meeting responses
+
+### Authentication Flow
+1. User scans QR code OR enters email/password
+2. Backend returns session token + participant data
+3. Token stored in `SharedPreferences` for session persistence
+4. On app restart, session is restored automatically
+
+### Deep Links
+Custom URI scheme `bondai://` handles:
+- `bondai://login?source=s|m` - open app from SMS/email invite
+- `bondai://qr-login?token=xxx` - one-time token login from web QR
+
+### Project Structure
+```
+lib/
+├── main.dart                 # Entry point
+├── app.dart                  # App config, routing, auth wrapper
+├── config/api_config.dart    # API base URL and endpoint builders
+├── models/                   # Data models (Participant, Match, Meeting)
+├── providers/                # State management (Provider pattern)
+├── services/
+│   ├── api_service.dart      # All HTTP calls (singleton)
+│   └── deep_link_service.dart # bondai:// URI handling
+├── screens/                  # UI screens (login, dashboard, matches, etc.)
+├── widgets/                  # Reusable UI components
+└── theme/app_theme.dart      # Colors and styling
+```
+
+## API Endpoints
+
+All endpoints are under `/api/trading/`:
+
+| Method | Endpoint | Purpose |
+|--------|----------|---------|
+| POST | `/auth/login` | Email/password login |
+| POST | `/participant-auth/redeem-qr-token` | Redeem QR one-time token |
+| GET | `/participant-auth/me` | Validate session |
+| POST | `/participant-auth/logout` | Logout |
+| GET | `/trading/participant/{id}` | Get participant details |
+| GET | `/trading/participant/{id}/matches` | Get matches with scores |
+| GET | `/trading/participant/{id}/schedule` | Get schedule |
+| POST | `/trading/meetings/{id}/respond` | Accept/decline meeting |
+| PATCH | `/trading/pools/{poolId}/participants/{id}` | Update profile |
+| POST | `/trading/meetings/{id}/recording` | Upload meeting recording |
+| POST | `/trading/pools/{poolId}/queries/participant/{id}/query` | AI query |
 
 ## Setup
 
 ### Prerequisites
-
 1. Install Flutter: https://flutter.dev/docs/get-started/install
-2. Verify installation: `flutter doctor`
+2. Verify: `flutter doctor`
 
-### Run the app
-
+### Run
 ```bash
 cd mobile
-
-# Get dependencies
 flutter pub get
-
-# Run on connected device/emulator
 flutter run
 ```
 
-### Build for production
-
+### Build
 ```bash
-# Android
-flutter build apk --release
-
-# iOS
-flutter build ios --release
+flutter build apk --release   # Android
+flutter build ios --release   # iOS
 ```
 
-## Architecture
-
-```
-lib/
-├── main.dart              # Entry point
-├── app.dart               # App configuration & routing
-├── config/
-│   └── api_config.dart    # API endpoints
-├── models/
-│   ├── participant.dart   # Participant model
-│   └── match.dart         # Match & Meeting models
-├── providers/
-│   ├── participant_provider.dart  # Auth & participant state
-│   └── matches_provider.dart      # Matches state
-├── services/
-│   └── api_service.dart   # HTTP API calls
-├── screens/
-│   ├── scan_screen.dart           # QR scanner (login)
-│   ├── dashboard_screen.dart      # Home dashboard
-│   ├── matches_screen.dart        # List of matches
-│   ├── match_detail_screen.dart   # Match details
-│   └── settings_screen.dart       # Profile settings
-├── widgets/
-│   ├── profile_header.dart
-│   ├── activity_card.dart
-│   └── match_card.dart
-└── theme/
-    └── app_theme.dart     # Colors & styling
-```
-
-## QR Code Format
-
-The app accepts QR codes in these formats:
-
-1. **URI format**: `bondai://participant/{participantId}?pool={poolId}`
-2. **Pipe format**: `{participantId}|{poolId}`
-3. **UUID only**: Just the participant UUID (poolId fetched from API)
-
-## API Configuration
-
-Edit `lib/config/api_config.dart` to change the backend URL:
-
+### API Configuration
+Edit `lib/config/api_config.dart` to change backend URL:
 ```dart
 static const String baseUrl = 'http://your-backend-url.com/api';
 ```
@@ -90,8 +104,13 @@ static const String baseUrl = 'http://your-backend-url.com/api';
 - `provider` - State management
 - `http` - API calls
 - `mobile_scanner` - QR code scanning
-- `url_launcher` - Opening links
+- `app_links` - Deep link handling
+- `shared_preferences` - Session persistence
 - `cached_network_image` - Image caching
-- `shared_preferences` - Local storage
 
+## QR Code Formats
 
+The app accepts these QR formats:
+- URI: `bondai://participant/{participantId}?pool={poolId}`
+- Pipe: `{participantId}|{poolId}`
+- UUID only: Just the participant UUID

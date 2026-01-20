@@ -1,10 +1,11 @@
 class ApiConfig {
-  // Production backend URL (direct, no proxy)
-  static const String baseUrl = 'https://test-backend-1-e4gxaehhg2ggepeb.canadacentral-01.azurewebsites.net/api';
+  // Staging backend URL
+  static const String baseUrl = 'https://staging-backend-d7cdgfa9dzc7b0e4.canadacentral-01.azurewebsites.net/api';
   
   // Development URLs (uncomment as needed):
   // static const String baseUrl = 'http://10.0.2.2:3001/api'; // Android emulator -> host localhost
   // static const String baseUrl = 'http://localhost:3001/api'; // iOS simulator
+  // static const String baseUrl = 'https://test-backend-1-e4gxaehhg2ggepeb.canadacentral-01.azurewebsites.net/api'; // Old test backend
   
   // API Endpoints - all participant-based (public, no auth required)
   static String participant(String id) => '$baseUrl/trading/participant/$id';
